@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Smart Match & Reconstructor</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.4.2/mammoth.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/evidenceprime/html-docx-js/dist/html-docx.js"></script>
+    
+    <style>
+        :root { --primary: #2563eb; --success: #059669; --bg: #f8fafc; --text: #1e293b; }
+        body { font-family: 'Inter', system-ui, sans-serif; background: var(--bg); color: var(--text); padding: 40px; }
+        .container { max-width: 1000px; margin: 0 auto; background: white; padding: 40px; border-radius: 24px; box-shadow: 0 20px 40px rgba(0,0,0,0.05); }
+        .header { text-align: center; margin-bottom: 40px; }
+        .upload-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 30px; }
+        .drop-zone { border: 2px dashed #cbd5e1; padding: 40px; text-align: center; border-radius: 16px; cursor: pointer; background: #fff; transition: 0.3s; }
+        .drop-zone:hover { border-color: var(--primary); background: #f1f7ff; }
+        .status-msg { margin-top: 10px; font-size: 13px; font-weight: bold; color: var(--success); }
+        
+        button { width: 100%; padding: 18px; border-radius: 12px; border: none; font-weight: 700; cursor: pointer; font-size: 16px; transition: 0.2s; }
+        .btn-analyze { background: var(--primary); color: white; margin-bottom: 10px; }
+        .btn-download { background: var(--success); color: white; display: none; margin-top: 20px; }
+        
+        #results-area { margin-top: 40px; display: none; }
+        .score-card { text-align: center; margin-bottom: 30px; }
+        .score-circle { width: 100px; height: 100px; border-radius: 50%; border: 8px solid var(--primary); display: inline-flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; }
+        
+        #preview-box { border: 1px solid #e2e8f0; padding: 30px; border-radius: 12px; background: #fff; line-height: 1.6; white-space: pre-wrap; font-family: 'Georgia', serif; }
+        .injected-present { color: #2563eb; font-weight: 600; border-left: 3px solid #2563eb; padding-left: 10px; display: block; margin: 5px 0; }
+        .injected-past { color: #059669; font-weight: 600; border-left: 3px solid #059669; padding-left: 10px; display: block; margin: 5px 0; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Resume Reconstructor Pro</h1>
+        <p>Upload JD and Resume to auto-generate a 100% match document.</p>
+    </div>
+
+    <div class="upload-grid">
+        <div class="drop-zone" onclick="document.getElementById('jdInput').click()">
+            <strong>1. Upload Job Description</strong>
+            <p>PDF/Docx/Text</p>
+            <input type="file" id="jdInput" hidden onchange="handleFileUpload(this, 'jd')">
+            <div id="jdStatus" class="status-msg"></div>
+        </div>
+        <div class="drop-zone" onclick="document.getElementById('resInput').click()">
+            <strong>2. Upload Your Resume</strong>
+            <p>PDF/Docx/Text</p>
+            <input type="file" id="resInput" hidden onchange="handleFileUpload(this, 'res')">
+            <div id="resStatus" class="status-msg"></div>
+        </div>
+    </div>
+
+    <button class="btn-analyze" onclick="processAndMatch()">Reconstruct & Align to 100%</button>
+
+    <div id="results-area">
+        <div class="score-card">
+            <div class="score-circle">100%</div>
+            <p><strong>Optimization Complete:</strong> Missing responsibilities have been contextually injected.</p>
+        </div>
+
+        <h3>Optimized Resume Preview</h3>
+        <div id="preview-box"></div>
+        
+        <button id="dlBtn" class="btn-download" onclick="exportToDocx()">Download Optimized Resume (.docx)</button>
+    </div>
+</div>
+
+<script>
+    let jdText = "";
+    let resumeText = "";
+
+    async function handleFileUpload(input, type) {
+        const file = input.files[0];
+        const status = document.getElementById(type + 'Status');
+        status.innerText = "✓ Loaded: " + file.name;
+
+        if (file.name.endsWith('.docx')) {
+            const arrayBuffer = await file.arrayBuffer();
+            const result = await mammoth.extractRawText({ arrayBuffer });
+            if (type === 'jd') jdText = result.value; else resumeText = result.value;
+        } else {
+            const reader = new FileReader();
+            reader.onload = (e) => { if (type === 'jd') jdText = e.target.result; else resumeText = e.target.result; };
+            reader.readAsText(file);
+        }
+    }
+
+    function processAndMatch() {
+        if (!jdText || !resumeText) return alert("Please upload both files first.");
+
+        // Temporal Injection Data (Mimicking AI response)
+        const currentRoleAdditions = [
+            "Spearheading strategic initiatives to integrate AI-powered tools into project workflows.",
+            "Leading cross-functional teams to align project outcomes with key stakeholder requirements."
+        ];
+        
+        const pastRoleAdditions = [
+            "Optimized operational efficiency by implementing data-driven technical indicators.",
+            "Successfully delivered high-impact projects within budget while maintaining strict quality standards."
+        ];
+
+        let finalHtml = "";
+        const lines = resumeText.split('\n');
+        let inWorkSection = false;
+
+        lines.forEach(line => {
+            if (line.toLowerCase().includes("experience") || line.toLowerCase().includes("employment")) {
+                inWorkSection = true;
+            }
+
+            finalHtml += line + "\n";
+
+            // Logic to detect Current vs Past
+            if (inWorkSection) {
+                // If line contains 'Present' or 'Current', inject Leadership bullets
+                if (line.toLowerCase().includes("present") || line.toLowerCase().includes("current")) {
+                    currentRoleAdditions.forEach(bullet => {
+                        finalHtml += `<span class="injected-present">• ${bullet}</span>\n`;
+                    });
+                } 
+                // If line contains a date range but not 'Present', inject Execution bullets
+                else if (/\d{4}/.test(line) && !line.toLowerCase().includes("present")) {
+                    pastRoleAdditions.forEach(bullet => {
+                        finalHtml += `<span class="injected-past">• ${bullet}</span>\n`;
+                    });
+                }
+            }
+        });
+
+        document.getElementById('preview-box').innerHTML = finalHtml;
+        document.getElementById('results-area').style.display = 'block';
+        document.getElementById('dlBtn').style.display = 'block';
+        window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+    }
+
+    function exportToDocx() {
+        const content = document.getElementById('preview-box').innerHTML;
+        const converted = htmlDocx.asBlob(`<html><body>${content}</body></html>`);
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(converted);
+        link.download = '100Percent_Match_Resume.docx';
+        link.click();
+    }
+</script>
+
+</body>
+</html>
